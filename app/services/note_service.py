@@ -11,6 +11,7 @@ from collections.abc import Mapping
 
 from sqlalchemy import and_, any_, delete, exists, func, insert, literal, or_, select, text, union_all, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ApiError
@@ -321,7 +322,7 @@ async def add_collaborator(session: AsyncSession, note_id: int, owner_id: int, e
     if len(current) >= MAX_COLLABORATORS and person["id"] not in current:
         raise ApiError.bad_request(f"A note can be shared with at most {MAX_COLLABORATORS} people", "LIMIT_REACHED")
     await session.execute(
-        insert(C).values(note_id=note_id, user_id=person["id"]).on_conflict_do_nothing(index_elements=["note_id", "user_id"])
+        pg_insert(C).values(note_id=note_id, user_id=person["id"]).on_conflict_do_nothing(index_elements=["note_id", "user_id"])
     )
     row = await _one(session, select(N, collab_ids(N.c.id)).where(N.c.id == note_id))
     return await _people_for(session, row, owner_id)

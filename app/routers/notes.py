@@ -43,7 +43,8 @@ async def create_label(body: NameBody, user: CurrentUser, session: Session) -> d
     return {"label": await note_service.create_label(session, user, body.name)}
 
 
-@router.patch("/labels/{name}")
+# `:path` because the web app percent-encodes label names and the server decodes "%2F" before routing.
+@router.patch("/labels/{name:path}")
 async def rename_label(name: LabelName, body: NameBody, user: CurrentUser, session: Session) -> dict:
     """Renames a label on every note the user can see (404 if nothing has the label)."""
     result = await note_service.rename_label(session, user, name, body.name)
@@ -52,7 +53,7 @@ async def rename_label(name: LabelName, body: NameBody, user: CurrentUser, sessi
     return {"label": body.name, "notesUpdated": result["notesUpdated"]}
 
 
-@router.delete("/labels/{name}", status_code=204)
+@router.delete("/labels/{name:path}", status_code=204)
 async def delete_label(name: LabelName, user: CurrentUser, session: Session) -> Response:
     """Removes a label from every note the user can see (404 if nothing has the label)."""
     if not (await note_service.delete_label(session, user, name))["found"]:

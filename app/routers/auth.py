@@ -4,7 +4,7 @@ import logging
 
 from fastapi import APIRouter, Depends
 
-from app.core.db import SessionFactory
+from app.core import db
 from app.core.deps import CurrentUser, Session
 from app.core import rate_limit
 from app.schemas.auth import ForgotPasswordBody, LoginBody, RegisterBody, ResetPasswordBody
@@ -43,7 +43,7 @@ async def me(user: CurrentUser) -> dict:
 async def _send_reset(email: str) -> None:
     """Runs in the background with its own session, so the response never depends on whether the account exists."""
     try:
-        async with SessionFactory() as session:
+        async with db.SessionFactory() as session:
             await user_service.request_password_reset(session, email)
     except Exception as err:
         log.error("Password reset email failed: %s", err)
